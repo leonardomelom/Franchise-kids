@@ -15,6 +15,7 @@ import { BrandMark } from "@/components/brand-mark"
 import { ConhecerCta } from "@/components/conhecer-cta"
 import { DeliverablesScroller } from "@/components/deliverables-scroller"
 import { LeadForm } from "@/components/lead-form"
+import { MethodSection } from "@/components/method-section"
 import {
   Counter,
   GrowBar,
@@ -525,6 +526,9 @@ export function HomePage() {
             ]}
           />
         </section>
+
+        {/* 5b. O método: fluxo de pacientes */}
+        <MethodSection />
 
         {/* 6. O que a franqueada recebe: seção presa na tela, a rolagem troca o item */}
         <section aria-label="O que a franqueada recebe" className="border-y border-border bg-card">
