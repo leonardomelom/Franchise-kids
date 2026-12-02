@@ -5,12 +5,13 @@ import {
   ChartLine,
   HeartHandshake,
   House,
+  Plus,
   Search,
   Target,
   type LucideIcon,
 } from "lucide-react"
 import { motion, useInView, useScroll } from "motion/react"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 
 import { ease, Reveal, Stagger, StaggerItem } from "@/components/motion"
 
@@ -56,46 +57,88 @@ const CHART_MAX = 70
 function Timeline() {
   const ref = useRef<HTMLOListElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 55%"] })
+  // No celular não existe hover: o toque abre e fecha os detalhes da etapa.
+  const [open, setOpen] = useState<number | null>(null)
 
   return (
-    <ol ref={ref} className="relative mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
-      {/* trilho: vertical no celular, horizontal no desktop; a parte azul acompanha a rolagem */}
-      <div aria-hidden="true" className="absolute top-2 bottom-2 left-[1.35rem] w-0.5 bg-border md:top-[1.35rem] md:right-[12.5%] md:bottom-auto md:left-[12.5%] md:h-0.5 md:w-auto" />
-      <motion.div
-        aria-hidden="true"
-        className="absolute top-2 bottom-2 left-[1.35rem] w-0.5 origin-top bg-brand md:hidden"
-        style={{ scaleY: scrollYProgress }}
-      />
-      <motion.div
-        aria-hidden="true"
-        className="absolute top-[1.35rem] right-[12.5%] left-[12.5%] hidden h-0.5 origin-left bg-brand md:block"
-        style={{ scaleX: scrollYProgress }}
-      />
-      {STEPS.map((step, index) => (
-        <motion.li
-          key={step.title}
-          className="relative grid grid-cols-[2.75rem_1fr] content-start gap-4 md:grid-cols-1 md:justify-items-center md:text-center"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.7, ease, delay: index * 0.15 }}
-        >
-          <span className="relative z-10 flex size-11 items-center justify-center rounded-2xl bg-brand text-white shadow-[0_12px_24px_-10px_rgb(2_119_189/0.7)] ring-8 ring-white">
-            <step.icon className="size-5" aria-hidden="true" />
-          </span>
-          <div className="md:max-w-[15rem]">
-            <p className="text-xs font-extrabold tracking-[0.14em] text-brand uppercase">{step.when}</p>
-            <h3 className="mt-2 font-serif text-2xl text-ink">{step.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
-            {step.detail ? (
-              <p className="mt-3 inline-block rounded-full bg-sky px-3 py-1 text-xs font-semibold text-brand">
-                {step.detail}
-              </p>
-            ) : null}
-          </div>
-        </motion.li>
-      ))}
-    </ol>
+    <>
+      <ol ref={ref} className="relative mt-14 grid gap-6 md:grid-cols-4 md:gap-6">
+        {/* trilho: vertical no celular, horizontal no desktop; a parte azul acompanha a rolagem */}
+        <div aria-hidden="true" className="absolute top-2 bottom-2 left-[1.35rem] w-0.5 bg-border md:top-[1.35rem] md:right-[12.5%] md:bottom-auto md:left-[12.5%] md:h-0.5 md:w-auto" />
+        <motion.div
+          aria-hidden="true"
+          className="absolute top-2 bottom-2 left-[1.35rem] w-0.5 origin-top bg-brand md:hidden"
+          style={{ scaleY: scrollYProgress }}
+        />
+        <motion.div
+          aria-hidden="true"
+          className="absolute top-[1.35rem] right-[12.5%] left-[12.5%] hidden h-0.5 origin-left bg-brand md:block"
+          style={{ scaleX: scrollYProgress }}
+        />
+        {STEPS.map((step, index) => {
+          const isOpen = open === index
+          const panelId = `metodo-etapa-${index}`
+          return (
+            <motion.li
+              key={step.title}
+              data-open={isOpen}
+              className="group relative"
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.7, ease, delay: index * 0.15 }}
+            >
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => setOpen(isOpen ? null : index)}
+                className="grid w-full cursor-pointer grid-cols-[2.75rem_1fr] items-center gap-4 rounded-2xl text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:cursor-default md:grid-cols-1 md:justify-items-center md:text-center"
+              >
+                <span className="relative z-10 flex size-11 items-center justify-center rounded-2xl bg-brand text-white shadow-[0_12px_24px_-10px_rgb(2_119_189/0.7)] ring-8 ring-white transition-transform duration-300 group-hover:scale-110 group-focus-within:scale-110">
+                  <step.icon className="size-5" aria-hidden="true" />
+                </span>
+                <span className="flex items-center justify-between gap-3 md:block">
+                  <span>
+                    <span className="block text-xs font-extrabold tracking-[0.14em] text-brand uppercase">
+                      {step.when}
+                    </span>
+                    <span className="mt-1.5 block font-serif text-2xl text-ink md:mt-2">{step.title}</span>
+                  </span>
+                  <Plus
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-brand transition-transform duration-300 group-data-[open=true]:rotate-45 md:mx-auto md:mt-2 md:size-4 md:opacity-50 md:group-hover:rotate-45 md:group-hover:opacity-100"
+                  />
+                </span>
+              </button>
+
+              {/* Detalhes: card que aparece no hover/foco (desktop) ou no toque (celular) */}
+              <div
+                id={panelId}
+                role="region"
+                aria-label={step.title}
+                className="grid grid-rows-[0fr] pl-[3.75rem] opacity-0 transition-all duration-300 group-data-[open=true]:grid-rows-[1fr] group-data-[open=true]:opacity-100 md:pointer-events-none md:absolute md:top-full md:right-0 md:left-0 md:z-20 md:block md:translate-y-1 md:pt-3 md:pl-0 md:group-focus-within:pointer-events-auto md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100 md:group-hover:pointer-events-auto md:group-hover:translate-y-0 md:group-hover:opacity-100"
+              >
+                <div className="overflow-hidden">
+                  <div className="mt-3 rounded-2xl border border-brand/10 bg-white p-4 text-left shadow-[0_20px_40px_-18px_rgb(2_119_189/0.45)] md:mt-0">
+                    <p className="text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+                    {step.detail ? (
+                      <p className="mt-3 rounded-xl bg-sky px-3 py-1.5 text-xs font-semibold text-brand">
+                        {step.detail}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </motion.li>
+          )
+        })}
+      </ol>
+      <p className="mt-6 text-center text-xs text-muted-foreground md:mt-8">
+        <span className="hidden md:inline">Passe o mouse em cada etapa para ver os detalhes.</span>
+        <span className="md:hidden">Toque em cada etapa para ver os detalhes.</span>
+      </p>
+    </>
   )
 }
 
